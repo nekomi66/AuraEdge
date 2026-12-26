@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AuraEdge</string>
+    <string name="accessibility_label">AuraEdge · Assistant Edge Glow</string>
+    <string name="accessibility_summary">Detects voice assistant wake-up to trigger touch-through edge lighting</string>
+    <string name="accessibility_description">Reads foreground window package names to detect when voice assistants (XiaoAi, Celia, YOYO, Breeno, Jovi, Bixby, Gemini, Google Assistant, etc.) are invoked, and listens for power/assistant key presses to choose the origin of the glow animation. Never reads screen text, never records personal input, and sends zero data over the network.</string>
+
+    <!-- Navigation -->
+    <string name="nav_glow">Glow</string>
+    <string name="nav_homebar">Home Bar</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Header & Status -->
+    <string name="status_ready">Active · Touch-Through Ready</string>
+    <string name="status_connecting">Enabled · Connecting Service…</string>
+    <string name="status_disabled">Accessibility Off · Tap to Enable</string>
+    <string name="preview_tap_hint">Live GPU Preview · Tap to Replay</string>
+    <string name="action_demo">Full-Screen Demo</string>
+    <string name="action_stop">Dismiss Overlay</string>
+    <string name="touch_test_badge">Screen stays 100% clickable while glowing</string>
+
+    <!-- Glow Tab -->
+    <string name="section_palette">Color Palette</string>
+    <string name="section_intro">Entrance Animation</string>
+    <string name="section_origin">Origin &amp; Geometry</string>
+    <string name="section_light">Light &amp; Motion</string>
+    <string name="section_audio_react">Voice Reactivity</string>
+
+    <string name="intro_extend">Rim Connect</string>
+    <string name="intro_extend_desc">Radial glass veil expands from origin, then light wraps cleanly around the bezel to meet.</string>
+    <string name="intro_fade">Full Bloom</string>
+    <string name="intro_fade_desc">Iridescent veil sweeps the screen and dissolves smoothly into the entire glowing frame.</string>
+    <string name="intro_orbit">Dual Orbit</string>
+    <string name="intro_orbit_desc">Two luminous comets race around the rounded corners in opposite directions and merge in a burst.</string>
+
+    <string name="origin_auto">Auto</string>
+    <string name="origin_right">Right</string>
+    <string name="origin_left">Left</string>
+    <string name="origin_bottom">Bottom</string>
+    <string name="origin_top">Top</string>
+    <string name="origin_auto_hint">Auto: Bottom center on voice wake-up · Right power button (45%) on manual demo or key press.</string>
+
+    <string name="label_origin_pos">Origin Position</string>
+    <string name="label_origin_line">Ignition Line Length</string>
+    <string name="label_corner_auto">Auto Display Corner Radius</string>
+    <string name="label_corner_auto_desc">Reads physical rounded corners from Android WindowInsets</string>
+    <string name="label_corner_radius">Manual Corner Radius</string>
+
+    <string name="label_thickness">Glow Thickness</string>
+    <string name="label_rim_vivid">Edge Vibrancy</string>
+    <string name="label_prism_dispersion">Prism Dispersion</string>
+    <string name="label_flow_speed">Flow Speed</string>
+    <string name="label_wave_strength">Veil Intensity</string>
+    <string name="label_film_vivid">Veil Vibrancy</string>
+    <string name="label_wave_duration">Entrance Duration</string>
+    <string name="label_demo_duration">Manual Demo Duration</string>
+
+    <string name="label_voice_gain">Voice Reactivity</string>
+    <string name="label_use_mic">Use Real Microphone</string>
+    <string name="label_use_mic_desc">Off uses smooth organic synthetic waves without occupying the mic; On reacts live to your voice while glowing.</string>
+
+    <!-- Home Bar Tab -->
+    <string name="section_homebar_main">Floating Home Bar</string>
+    <string name="label_homebar_enable">Enable Home Bar</string>
+    <string name="label_homebar_enable_desc">Apple-style gesture pill: swipe up for Home, swipe up &amp; pause for Recents, swipe sideways to switch apps, long-press to ignite edge glow and launch assistant.</string>
+    <string name="label_homebar_hide_land">Hide in Landscape</string>
+    <string name="label_homebar_hide_land_desc">Automatically hides the pill and bottom touch strip in landscape videos or games</string>
+    <string name="section_homebar_style">Appearance &amp; Touch</string>
+    <string name="label_wb_width">Bar Width</string>
+    <string name="label_wb_height">Bar Height</string>
+    <string name="label_wb_bottom">Bottom Margin</string>
+    <string name="label_wb_opacity">Opacity</string>
+    <string name="label_wb_stroke">Glass Border</string>
+    <string name="label_wb_shadow">Soft Shadow</string>
+    <string name="label_wb_longpress">Long-Press Trigger</string>
+    <string name="label_wb_color">Bar Tint</string>
+
+    <!-- Settings Tab -->
+    <string name="section_permissions">Permissions &amp; Touch-Through</string>
+    <string name="label_service_enabled">Enable Edge Glow Detection</string>
+    <string name="label_service_enabled_desc">Automatically illuminates the screen bezel when a voice assistant opens</string>
+    <string name="label_touch_passthrough">Touch-Through Safe Mode (Android 12+)</string>
+    <string name="label_touch_passthrough_desc">Renders without a blocking SurfaceView and keeps overlay opacity within Android\'s untrusted-touch safe limit so every tap passes through.</string>
+    <string name="label_accessibility">Accessibility Service</string>
+    <string name="label_battery">Battery Optimization</string>
+    <string name="battery_ignored">Unrestricted · Better background stability</string>
+    <string name="battery_restricted">Optimized · Tap to allow background keep-alive</string>
+    <string name="label_autostart">OEM Auto-Start Settings</string>
+    <string name="label_autostart_desc">Open manufacturer background/auto-start manager</string>
+
+    <string name="section_sound">Activation Chime</string>
+    <string name="label_sound_enable">Play Activation Chime</string>
+    <string name="label_sound_enable_desc">Plays a crystalline chime when triggered by assistant, home bar, or demo</string>
+    <string name="label_sound_delay">Chime Delay</string>
+    <string name="label_sound_custom">Import Custom Audio (MP3/WAV/OGG)</string>
+    <string name="sound_custom_none">No custom audio selected</string>
+    <string name="sound_custom_using">Custom · %1$s</string>
+    <string name="action_preview_sound">Preview</string>
+    <string name="action_choose_file">Choose</string>
+
+    <string name="section_assistant">Voice Assistant Detection</string>
+    <string name="label_preferred_assistant">Preferred Assistant (Home Bar Launch)</string>
+    <string name="assistant_auto_detect">Auto Detect Installed Assistant</string>
+    <string name="label_custom_pkg">Extra Assistant Package Name</string>
+    <string name="label_custom_pkg_hint">e.g. com.openai.chatgpt</string>
+
+    <string name="section_appearance">App Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">OLED Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="label_dynamic_color">Material You Dynamic Color</string>
+    <string name="label_dynamic_color_desc">Match app accents to your Android wallpaper palette (Android 12+)</string>
+
+    <string name="section_about">Open Source &amp; Reset</string>
+    <string name="label_engine">Render Engine</string>
+    <string name="label_reset">Reset All Settings</string>
+    <string name="label_reset_desc">Restore default palettes, animations, and home bar settings</string>
+    <string name="dialog_reset_title">Reset all settings?</string>
+    <string name="dialog_reset_body">All glow parameters, home bar style, and custom assistant package settings will revert to defaults. Accessibility permission will remain enabled.</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_open">Open</string>
+
+    <string name="toast_enable_accessibility">Please enable AuraEdge in Accessibility Settings first</string>
+    <string name="toast_demo_started">Overlay active — try tapping anywhere on screen!</string>
+    <string name="toast_reset_done">All settings restored to defaults</string>
+    <string name="toast_custom_sound_saved">Custom audio imported: %1$s</string>
+    <string name="toast_custom_sound_failed">Could not import audio file</string>
+    <string name="toast_mic_granted">Microphone enabled for voice reactivity</string>
+    <string name="toast_mic_denied">Microphone denied — using synthetic wave</string>
+</resources>

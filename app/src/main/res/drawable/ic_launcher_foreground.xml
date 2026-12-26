@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer soft aura frame -->
+    <path
+        android:fillAlpha="0"
+        android:pathData="M34,22 L74,22 A12,12 0 0,1 86,34 L86,74 A12,12 0 0,1 74,86 L34,86 A12,12 0 0,1 22,74 L22,34 A12,12 0 0,1 34,22 Z"
+        android:strokeAlpha="0.32"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="88"
+                android:endY="88"
+                android:startX="20"
+                android:startY="20"
+                android:type="linear">
+                <item android:color="#FFFF4D9E" android:offset="0.0" />
+                <item android:color="#FF8C52FF" android:offset="0.36" />
+                <item android:color="#FF29C7FF" android:offset="0.72" />
+                <item android:color="#FFFF9A5C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp prism edge ring -->
+    <path
+        android:fillAlpha="0"
+        android:pathData="M34,22 L74,22 A12,12 0 0,1 86,34 L86,74 A12,12 0 0,1 74,86 L34,86 A12,12 0 0,1 22,74 L22,34 A12,12 0 0,1 34,22 Z"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="86"
+                android:endY="86"
+                android:startX="22"
+                android:startY="22"
+                android:type="linear">
+                <item android:color="#FFFF5AB0" android:offset="0.0" />
+                <item android:color="#FFA66BFF" android:offset="0.35" />
+                <item android:color="#FF47E1FF" android:offset="0.68" />
+                <item android:color="#FFFFB26B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner specular center spark (Apple-style 4-point star) -->
+    <path android:pathData="M54,39 C55.4,48.5 59.5,52.6 69,54 C59.5,55.4 55.4,59.5 54,69 C52.6,59.5 48.5,55.4 39,54 C48.5,52.6 52.6,48.5 54,39 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="69"
+                android:endY="69"
+                android:startX="39"
+                android:startY="39"
+                android:type="linear">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFE8D9FF" android:offset="0.55" />
+                <item android:color="#FFB8F1FF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

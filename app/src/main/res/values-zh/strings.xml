@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AuraEdge 灵光环</string>
+    <string name="accessibility_label">AuraEdge · 语音助手灵光环</string>
+    <string name="accessibility_summary">监听语音助手唤醒，触发不挡触控的边缘流光</string>
+    <string name="accessibility_description">读取前台窗口包名以识别小爱同学、小艺、YOYO、小布、Jovi、Bixby、Gemini、Google 助手等语音助手唤醒状态，并识别电源键/助手键按下以决定流光起光位置。不读取屏幕文字与输入内容，不联网收集或上传任何数据。</string>
+
+    <!-- Navigation -->
+    <string name="nav_glow">灵光</string>
+    <string name="nav_homebar">小白条</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- Header & Status -->
+    <string name="status_ready">运行中 · 全屏点击穿透已就绪</string>
+    <string name="status_connecting">已授权 · 正在连接无障碍服务…</string>
+    <string name="status_disabled">无障碍未开启 · 点击前往开启</string>
+    <string name="preview_tap_hint">GPU 实时预览 · 轻触重播入场动画</string>
+    <string name="action_demo">全屏演示</string>
+    <string name="action_stop">关闭流光</string>
+    <string name="touch_test_badge">流光唤起时屏幕 100% 可自由点击与滑动</string>
+
+    <!-- Glow Tab -->
+    <string name="section_palette">流光配色</string>
+    <string name="section_intro">入场动效</string>
+    <string name="section_origin">起光位置与圆角</string>
+    <string name="section_light">光带质感与流速</string>
+    <string name="section_audio_react">声波律动</string>
+
+    <string name="intro_extend">沿边相连</string>
+    <string name="intro_extend_desc">光晕薄膜从起光点径向铺开，触边后流光沿四边环绕相接，如流水般丝滑。</string>
+    <string name="intro_fade">整圈渐显</string>
+    <string name="intro_fade_desc">虹彩薄膜轻盈覆盖屏幕后，整圈流光同步亮起并与薄膜自然融为一体。</string>
+    <string name="intro_orbit">双轨彗星</string>
+    <string name="intro_orbit_desc">两道高光彗星从起光点向正反两侧沿圆角疾驰，在对侧交汇绽放柔和星芒。</string>
+
+    <string name="origin_auto">自动</string>
+    <string name="origin_right">右侧</string>
+    <string name="origin_left">左侧</string>
+    <string name="origin_bottom">底部</string>
+    <string name="origin_top">顶部</string>
+    <string name="origin_auto_hint">自动模式：语音/小白条唤醒从底部居中起光；电源键或手动演示从右侧 45% 起光。</string>
+
+    <string name="label_origin_pos">起光坐标</string>
+    <string name="label_origin_line">起光微光长度</string>
+    <string name="label_corner_auto">自动适配屏幕物理圆角</string>
+    <string name="label_corner_auto_desc">通过系统 WindowInsets 自动读取四角真实弧度</string>
+    <string name="label_corner_radius">手动圆角半径</string>
+
+    <string name="label_thickness">光带粗细</string>
+    <string name="label_rim_vivid">灯带鲜艳度</string>
+    <string name="label_prism_dispersion">光学色散棱镜感</string>
+    <string name="label_flow_speed">流动速度</string>
+    <string name="label_wave_strength">薄膜波纹强度</string>
+    <string name="label_film_vivid">薄膜鲜艳度</string>
+    <string name="label_wave_duration">入场展开时长</string>
+    <string name="label_demo_duration">手动演示时长</string>
+
+    <string name="label_voice_gain">声波波动强度</string>
+    <string name="label_use_mic">启用真实麦克风律动</string>
+    <string name="label_use_mic_desc">关闭时使用丝滑模拟音浪，不占用语音助手麦克风；开启后光带随说话音量实时呼吸起伏。</string>
+
+    <!-- Home Bar Tab -->
+    <string name="section_homebar_main">灵动小白条</string>
+    <string name="label_homebar_enable">启用底部小白条</string>
+    <string name="label_homebar_enable_desc">Apple 风格手势横条：上滑回桌面、上滑悬停打开最近任务、左右滑切换应用、长按从底部点亮流光并直达语音助手。</string>
+    <string name="label_homebar_hide_land">横屏自动隐藏</string>
+    <string name="label_homebar_hide_land_desc">看视频或玩横屏游戏时自动隐藏小白条与底部热区</string>
+    <string name="section_homebar_style">外观与触控微调</string>
+    <string name="label_wb_width">横条宽度</string>
+    <string name="label_wb_height">横条高度</string>
+    <string name="label_wb_bottom">底部边距</string>
+    <string name="label_wb_opacity">不透明度</string>
+    <string name="label_wb_stroke">玻璃描边</string>
+    <string name="label_wb_shadow">柔和投影</string>
+    <string name="label_wb_longpress">长按触发时间</string>
+    <string name="label_wb_color">横条色调</string>
+
+    <!-- Settings Tab -->
+    <string name="section_permissions">权限与触控穿透</string>
+    <string name="label_service_enabled">启用边缘流光监听</string>
+    <string name="label_service_enabled_desc">检测到语音助手唤醒时自动点亮全屏流光</string>
+    <string name="label_touch_passthrough">触控穿透安全模式（Android 12+）</string>
+    <string name="label_touch_passthrough_desc">摒弃会阻断触控的独立 SurfaceView，并将悬浮窗不透明度严格控制在系统允许穿透阈值内，确保唤起时可任意点击屏幕。</string>
+    <string name="label_accessibility">无障碍服务</string>
+    <string name="label_battery">电池优化白名单</string>
+    <string name="battery_ignored">已忽略电池优化 · 后台驻留更稳</string>
+    <string name="battery_restricted">受限中 · 建议设为不限制，避免被系统清理</string>
+    <string name="label_autostart">厂商自启动管理</string>
+    <string name="label_autostart_desc">跳转小米/华为/荣耀/OPPO/vivo/三星等后台保活设置</string>
+
+    <string name="section_sound">唤醒音效</string>
+    <string name="label_sound_enable">启用唤醒音效</string>
+    <string name="label_sound_enable_desc">唤醒语音助手、长按小白条或全屏演示时播放清脆流光音效</string>
+    <string name="label_sound_delay">音效延迟</string>
+    <string name="label_sound_custom">导入自定义音频（MP3/WAV/OGG）</string>
+    <string name="sound_custom_none">尚未选择自定义音频</string>
+    <string name="sound_custom_using">已导入 · %1$s</string>
+    <string name="action_preview_sound">试听</string>
+    <string name="action_choose_file">选择文件</string>
+
+    <string name="section_assistant">语音助手识别</string>
+    <string name="label_preferred_assistant">长按小白条优先打开</string>
+    <string name="assistant_auto_detect">自动识别本机已安装助手</string>
+    <string name="label_custom_pkg">额外监听助手包名</string>
+    <string name="label_custom_pkg_hint">例如 com.openai.chatgpt</string>
+
+    <string name="section_appearance">界面外观</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_dark">深邃暗夜</string>
+    <string name="theme_light">纯净浅色</string>
+    <string name="label_dynamic_color">Material You 壁纸取色</string>
+    <string name="label_dynamic_color_desc">在 Android 12+ 上自动提取壁纸主题色作为界面强调色</string>
+
+    <string name="section_about">开源信息与重置</string>
+    <string name="label_engine">当前渲染引擎</string>
+    <string name="label_reset">恢复默认设置</string>
+    <string name="label_reset_desc">将配色、动效、小白条与包名配置全部重置</string>
+    <string name="dialog_reset_title">恢复所有默认设置？</string>
+    <string name="dialog_reset_body">流光参数、小白条样式及自定义包名都会恢复出厂默认值，无障碍授权不受影响。</string>
+    <string name="action_reset">确认重置</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_open">前往</string>
+
+    <string name="toast_enable_accessibility">请先在系统无障碍设置中开启「AuraEdge」</string>
+    <string name="toast_demo_started">全屏流光已唤起 — 现在可以直接点击屏幕上的任意按钮测试穿透！</string>
+    <string name="toast_reset_done">已恢复默认设置</string>
+    <string name="toast_custom_sound_saved">已导入自定义音效：%1$s</string>
+    <string name="toast_custom_sound_failed">无法导入所选音频文件</string>
+    <string name="toast_mic_granted">已授权麦克风 · 光带将随说话声实时律动</string>
+    <string name="toast_mic_denied">未授予麦克风权限，将继续使用模拟音浪</string>
+</resources>

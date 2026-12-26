@@ -1,0 +1,201 @@
+package com.auraedge.app.audio
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.SoundPool
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import com.auraedge.app.R
+import com.auraedge.app.model.ChimePreset
+import com.auraedge.app.model.EdgeConfig
+import java.io.File
+
+/**
+ * Low-latency activation chime player supporting 4 original built-in studio chimes
+ * via SoundPool and user-imported custom MP3/WAV/OGG files via MediaPlayer.
+ */
+object ChimePlayer {
+
+    private const val CUSTOM_AUDIO_FILENAME = "custom_chime.audio"
+    private const val MAX_CUSTOM_BYTES = 30L * 1024L * 1024L
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var soundPool: SoundPool? = null
+    private val loadedIds = mutableMapOf<ChimePreset, Int>()
+    private val readyIds = mutableSetOf<Int>()
+    private var activeMediaPlayer: MediaPlayer? = null
+    private var pendingRunnable: Runnable? = null
+
+    fun preload(context: Context) {
+        if (soundPool != null) return
+        val appCtx = context.applicationContext
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val sp = SoundPool.Builder()
+            .setMaxStreams(2)
+            .setAudioAttributes(attrs)
+            .build()
+        sp.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) readyIds.add(sampleId)
+        }
+        soundPool = sp
+        loadedIds[ChimePreset.PRISM] = sp.load(appCtx, R.raw.chime_prism, 1)
+        loadedIds[ChimePreset.AURORA] = sp.load(appCtx, R.raw.chime_aurora, 1)
+        loadedIds[ChimePreset.CRYSTAL] = sp.load(appCtx, R.raw.chime_crystal, 1)
+        loadedIds[ChimePreset.PULSE] = sp.load(appCtx, R.raw.chime_pulse, 1)
+    }
+
+    fun play(context: Context, config: EdgeConfig, forcePlay: Boolean = false) {
+        if (!forcePlay && !config.soundEnabled) return
+        preload(context)
+        val appCtx = context.applicationContext
+        pendingRunnable?.let { mainHandler.removeCallbacks(it) }
+        val task = Runnable {
+            playNow(appCtx, config.chimePreset)
+        }
+        pendingRunnable = task
+        val delay = config.soundDelayMs.coerceIn(0, 300).toLong()
+        if (delay > 0L) {
+            mainHandler.postDelayed(task, delay)
+        } else {
+            mainHandler.post(task)
+        }
+    }
+
+    fun previewPreset(context: Context, preset: ChimePreset) {
+        preload(context)
+        playNow(context.applicationContext, preset)
+    }
+
+    private fun playNow(context: Context, preset: ChimePreset) {
+        if (preset == ChimePreset.CUSTOM) {
+            val file = customAudioFile(context)
+            if (file.exists() && file.length() > 0L) {
+                playCustomFile(file)
+                return
+            }
+        }
+        val effective = if (preset == ChimePreset.CUSTOM) ChimePreset.PRISM else preset
+        val sp = soundPool ?: return
+        val sampleId = loadedIds[effective] ?: return
+        if (sampleId in readyIds) {
+            sp.play(sampleId, 0.92f, 0.92f, 1, 0, 1.0f)
+        } else {
+            // Fallback via MediaPlayer if SoundPool is still decoding on first launch
+            val resId = when (effective) {
+                ChimePreset.AURORA -> R.raw.chime_aurora
+                ChimePreset.CRYSTAL -> R.raw.chime_crystal
+                ChimePreset.PULSE -> R.raw.chime_pulse
+                else -> R.raw.chime_prism
+            }
+            try {
+                releaseMediaPlayer()
+                val mp = MediaPlayer.create(context, resId)
+                mp?.setOnCompletionListener { it.release() }
+                mp?.start()
+                activeMediaPlayer = mp
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun playCustomFile(file: File) {
+        try {
+            releaseMediaPlayer()
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                setDataSource(file.absolutePath)
+                setOnCompletionListener { releaseMediaPlayer() }
+                prepare()
+                start()
+            }
+            activeMediaPlayer = mp
+        } catch (_: Throwable) {
+            releaseMediaPlayer()
+        }
+    }
+
+    private fun releaseMediaPlayer() {
+        try {
+            activeMediaPlayer?.stop()
+        } catch (_: Throwable) {
+        }
+        try {
+            activeMediaPlayer?.release()
+        } catch (_: Throwable) {
+        }
+        activeMediaPlayer = null
+    }
+
+    fun customAudioFile(context: Context): File =
+        File(context.applicationContext.filesDir, CUSTOM_AUDIO_FILENAME)
+
+    /**
+     * Copies a user-selected audio document into private app storage and returns its display name,
+     * or null on failure / unsupported file.
+     */
+    fun importCustomAudio(context: Context, uri: Uri): String? {
+        val appCtx = context.applicationContext
+        val displayName = queryDisplayName(appCtx, uri) ?: "custom_audio"
+        val tmp = File(appCtx.filesDir, "$CUSTOM_AUDIO_FILENAME.tmp")
+        return try {
+            val input = appCtx.contentResolver.openInputStream(uri) ?: return null
+            var total = 0L
+            input.use { ins ->
+                tmp.outputStream().use { outs ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = ins.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > MAX_CUSTOM_BYTES) {
+                            tmp.delete()
+                            return null
+                        }
+                        outs.write(buf, 0, n)
+                    }
+                }
+            }
+            if (total <= 0L) {
+                tmp.delete()
+                return null
+            }
+            val dest = customAudioFile(appCtx)
+            if (dest.exists()) dest.delete()
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+            displayName
+        } catch (_: Throwable) {
+            tmp.delete()
+            null
+        }
+    }
+
+    private fun queryDisplayName(context: Context, uri: Uri): String? {
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+}
