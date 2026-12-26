@@ -78,14 +78,13 @@ class PrefsRepository(context: Context) {
         cornerAuto = sp.getBoolean(KEY_CORNER_AUTO, true),
         cornerRadiusDp = sp.getFloat(KEY_CORNER_RADIUS_DP, 38f).coerceIn(0f, 72f),
         widthScale = sp.getFloat(KEY_WIDTH_SCALE, 1.0f).coerceIn(0.45f, 2.2f),
-        rimVivid = sp.getFloat(KEY_RIM_VIVID, 1.15f).coerceIn(0.5f, 1.8f),
-        prismDispersion = sp.getFloat(KEY_PRISM_DISPERSION, 0.65f).coerceIn(0f, 1.5f),
+        rimVivid = sp.getFloat(KEY_RIM_VIVID, 1.0f).coerceIn(0.5f, 1.8f),
         flowSpeed = sp.getFloat(KEY_FLOW_SPEED, 1.0f).coerceIn(0.25f, 2.5f),
-        waveStrength = sp.getFloat(KEY_WAVE_STRENGTH, 1.0f).coerceIn(0f, 1.8f),
-        filmVivid = sp.getFloat(KEY_FILM_VIVID, 1.10f).coerceIn(0.5f, 1.8f),
-        waveDurationSec = sp.getFloat(KEY_WAVE_DURATION_SEC, 1.15f).coerceIn(0.45f, 2.8f),
+        waveStrength = sp.getFloat(KEY_WAVE_STRENGTH, 1.0f).coerceIn(0f, 1.0f),
+        filmVivid = sp.getFloat(KEY_FILM_VIVID, 1.0f).coerceIn(0.5f, 1.8f),
+        waveDurationSec = sp.getFloat(KEY_WAVE_DURATION_SEC, 1.15f).coerceIn(0.35f, 2.8f),
         durationSec = sp.getInt(KEY_DURATION_SEC, 8).coerceIn(2, 30),
-        voiceGain = sp.getFloat(KEY_VOICE_GAIN, 1.6f).coerceIn(0f, 3.0f),
+        voiceGain = sp.getFloat(KEY_VOICE_GAIN, 2.0f).coerceIn(0f, 3.0f),
         useMicrophone = sp.getBoolean(KEY_USE_MIC, false),
         soundEnabled = sp.getBoolean(KEY_SOUND_ENABLED, true),
         chimePreset = ChimePreset.fromKey(sp.getString(KEY_CHIME_PRESET, null)),
@@ -108,7 +107,6 @@ class PrefsRepository(context: Context) {
             .putFloat(KEY_CORNER_RADIUS_DP, c.cornerRadiusDp)
             .putFloat(KEY_WIDTH_SCALE, c.widthScale)
             .putFloat(KEY_RIM_VIVID, c.rimVivid)
-            .putFloat(KEY_PRISM_DISPERSION, c.prismDispersion)
             .putFloat(KEY_FLOW_SPEED, c.flowSpeed)
             .putFloat(KEY_WAVE_STRENGTH, c.waveStrength)
             .putFloat(KEY_FILM_VIVID, c.filmVivid)

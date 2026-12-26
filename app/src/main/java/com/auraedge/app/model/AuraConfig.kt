@@ -2,8 +2,7 @@ package com.auraedge.app.model
 
 enum class IntroStyle(val key: String) {
     EXTEND("extend"),
-    FADE("fade"),
-    ORBIT("orbit");
+    FADE("fade");
 
     companion object {
         fun fromKey(key: String?): IntroStyle =
@@ -36,7 +35,7 @@ enum class ThemeMode(val key: String) {
 }
 
 enum class ChimePreset(val key: String, val labelEn: String, val labelZh: String) {
-    PRISM("prism", "Prism Chime", "棱镜清音"),
+    PRISM("prism", "Prism Chime", "灵动清音"),
     AURORA("aurora", "Aurora Bloom", "极光和弦"),
     CRYSTAL("crystal", "Crystal Bell", "水晶铃音"),
     PULSE("pulse", "Soft Pulse", "柔波轻鸣"),
@@ -58,7 +57,7 @@ data class ResolvedOrigin(
 data class EdgeConfig(
     val enabled: Boolean = true,
     val touchPassthroughSafe: Boolean = true,
-    val paletteKey: String = AuraPalette.APPLE_INTELLIGENCE.key,
+    val paletteKey: String = AuraPalette.RAINBOW.key,
     val introStyle: IntroStyle = IntroStyle.EXTEND,
     val originEdge: OriginEdge = OriginEdge.AUTO,
     val originPosition: Float = 0.45f,
@@ -66,14 +65,13 @@ data class EdgeConfig(
     val cornerAuto: Boolean = true,
     val cornerRadiusDp: Float = 38f,
     val widthScale: Float = 1.0f,
-    val rimVivid: Float = 1.15f,
-    val prismDispersion: Float = 0.65f,
+    val rimVivid: Float = 1.0f,
     val flowSpeed: Float = 1.0f,
     val waveStrength: Float = 1.0f,
-    val filmVivid: Float = 1.10f,
+    val filmVivid: Float = 1.0f,
     val waveDurationSec: Float = 1.15f,
     val durationSec: Int = 8,
-    val voiceGain: Float = 1.6f,
+    val voiceGain: Float = 2.0f,
     val useMicrophone: Boolean = false,
     val soundEnabled: Boolean = true,
     val chimePreset: ChimePreset = ChimePreset.PRISM,

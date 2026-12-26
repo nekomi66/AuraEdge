@@ -14,8 +14,9 @@ import com.auraedge.app.model.EdgeConfig
 import java.io.File
 
 /**
- * Low-latency activation chime player supporting 4 original built-in studio chimes
- * via SoundPool and user-imported custom MP3/WAV/OGG files via MediaPlayer.
+ * Reliable activation chime player using USAGE_MEDIA so chimes remain audible even when
+ * system touch-sounds or ringtone are muted, with instant SoundPool playback and guaranteed
+ * MediaPlayer fallback.
  */
 object ChimePlayer {
 
@@ -29,16 +30,17 @@ object ChimePlayer {
     private var activeMediaPlayer: MediaPlayer? = null
     private var pendingRunnable: Runnable? = null
 
+    private fun mediaAttributes(): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+
     fun preload(context: Context) {
         if (soundPool != null) return
         val appCtx = context.applicationContext
-        val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
         val sp = SoundPool.Builder()
-            .setMaxStreams(2)
-            .setAudioAttributes(attrs)
+            .setMaxStreams(3)
+            .setAudioAttributes(mediaAttributes())
             .build()
         sp.setOnLoadCompleteListener { _, sampleId, status ->
             if (status == 0) readyIds.add(sampleId)
@@ -81,26 +83,42 @@ object ChimePlayer {
             }
         }
         val effective = if (preset == ChimePreset.CUSTOM) ChimePreset.PRISM else preset
-        val sp = soundPool ?: return
-        val sampleId = loadedIds[effective] ?: return
-        if (sampleId in readyIds) {
-            sp.play(sampleId, 0.92f, 0.92f, 1, 0, 1.0f)
-        } else {
-            // Fallback via MediaPlayer if SoundPool is still decoding on first launch
-            val resId = when (effective) {
-                ChimePreset.AURORA -> R.raw.chime_aurora
-                ChimePreset.CRYSTAL -> R.raw.chime_crystal
-                ChimePreset.PULSE -> R.raw.chime_pulse
-                else -> R.raw.chime_prism
+        val sp = soundPool
+        val sampleId = loadedIds[effective]
+        if (sp != null && sampleId != null && sampleId in readyIds) {
+            val streamId = sp.play(sampleId, 1.0f, 1.0f, 1, 0, 1.0f)
+            if (streamId != 0) return
+        }
+        playRawWithMediaPlayer(context, rawResFor(effective))
+    }
+
+    private fun rawResFor(preset: ChimePreset): Int = when (preset) {
+        ChimePreset.AURORA -> R.raw.chime_aurora
+        ChimePreset.CRYSTAL -> R.raw.chime_crystal
+        ChimePreset.PULSE -> R.raw.chime_pulse
+        else -> R.raw.chime_prism
+    }
+
+    private fun playRawWithMediaPlayer(context: Context, resId: Int) {
+        try {
+            releaseMediaPlayer()
+            val afd = context.resources.openRawResourceFd(resId) ?: return
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(mediaAttributes())
+                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                setVolume(1.0f, 1.0f)
+                setOnCompletionListener { releaseMediaPlayer() }
+                setOnErrorListener { _, _, _ ->
+                    releaseMediaPlayer()
+                    true
+                }
+                prepare()
+                start()
             }
-            try {
-                releaseMediaPlayer()
-                val mp = MediaPlayer.create(context, resId)
-                mp?.setOnCompletionListener { it.release() }
-                mp?.start()
-                activeMediaPlayer = mp
-            } catch (_: Throwable) {
-            }
+            activeMediaPlayer = mp
+        } catch (_: Throwable) {
+            releaseMediaPlayer()
         }
     }
 
@@ -108,14 +126,14 @@ object ChimePlayer {
         try {
             releaseMediaPlayer()
             val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
+                setAudioAttributes(mediaAttributes())
                 setDataSource(file.absolutePath)
+                setVolume(1.0f, 1.0f)
                 setOnCompletionListener { releaseMediaPlayer() }
+                setOnErrorListener { _, _, _ ->
+                    releaseMediaPlayer()
+                    true
+                }
                 prepare()
                 start()
             }
@@ -140,10 +158,6 @@ object ChimePlayer {
     fun customAudioFile(context: Context): File =
         File(context.applicationContext.filesDir, CUSTOM_AUDIO_FILENAME)
 
-    /**
-     * Copies a user-selected audio document into private app storage and returns its display name,
-     * or null on failure / unsupported file.
-     */
     fun importCustomAudio(context: Context, uri: Uri): String? {
         val appCtx = context.applicationContext
         val displayName = queryDisplayName(appCtx, uri) ?: "custom_audio"

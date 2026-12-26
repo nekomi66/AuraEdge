@@ -371,6 +371,7 @@ fun LivePreviewStage(
     config: EdgeConfig,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var surfaceRef by remember { mutableStateOf<AuraGlowSurface?>(null) }
 
     val now = remember { Date() }
@@ -413,6 +414,7 @@ fun LivePreviewStage(
                 )
                 .clickable {
                     surfaceRef?.replayWave()
+                    com.auraedge.app.audio.ChimePlayer.play(context, config)
                 }
         ) {
             // Subtle wallpaper ambient nebula behind clock

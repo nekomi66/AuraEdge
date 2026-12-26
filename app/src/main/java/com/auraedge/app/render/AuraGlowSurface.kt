@@ -115,7 +115,7 @@ class AuraGlowSurface(
 
     fun setWindowAlphaCompensation(alpha: Float) {
         val safe = alpha.coerceIn(0.45f, 1.0f)
-        state.windowAlphaCompensation = (1f / safe).coerceIn(1f, 1.4f)
+        state.windowAlphaCompensation = (1f / safe).coerceIn(1f, 1.16f)
     }
 
     fun updateConfig(config: EdgeConfig) {
@@ -312,15 +312,11 @@ private class AgslGlowView(
         shader.setFloatUniform("uOtherReach", f.otherReach)
         shader.setFloatUniform("uOtherPresence", f.otherPresence)
         shader.setFloatUniform("uOtherFront", f.otherFront)
-        shader.setFloatUniform("uOrbitReach", f.orbitReach)
-        shader.setFloatUniform("uOrbitPresence", f.orbitPresence)
-        shader.setFloatUniform("uOrbitComet", f.orbitComet)
         shader.setFloatUniform("uWholeRing", f.wholeRing)
         shader.setFloatUniform("uRadiance", f.radiance)
         shader.setFloatUniform("uOriginLineHalfDp", f.originLineHalfDp)
         shader.setFloatUniform("uRimVivid", f.rimVivid)
         shader.setFloatUniform("uFilmVivid", f.filmVivid)
-        shader.setFloatUniform("uPrism", f.prismDispersion)
         shader.setFloatUniform("uExit", f.exitProgress)
         shader.setFloatUniform("uGlowScale", f.glowScale)
         shader.setFloatUniform("uAlphaBoost", f.alphaBoost)
@@ -501,15 +497,11 @@ private class GlTextureGlowView(
             val uOtherReach = GLES20.glGetUniformLocation(program, "uOtherReach")
             val uOtherPresence = GLES20.glGetUniformLocation(program, "uOtherPresence")
             val uOtherFront = GLES20.glGetUniformLocation(program, "uOtherFront")
-            val uOrbitReach = GLES20.glGetUniformLocation(program, "uOrbitReach")
-            val uOrbitPresence = GLES20.glGetUniformLocation(program, "uOrbitPresence")
-            val uOrbitComet = GLES20.glGetUniformLocation(program, "uOrbitComet")
             val uWholeRing = GLES20.glGetUniformLocation(program, "uWholeRing")
             val uRadiance = GLES20.glGetUniformLocation(program, "uRadiance")
             val uOriginLineHalfDp = GLES20.glGetUniformLocation(program, "uOriginLineHalfDp")
             val uRimVivid = GLES20.glGetUniformLocation(program, "uRimVivid")
             val uFilmVivid = GLES20.glGetUniformLocation(program, "uFilmVivid")
-            val uPrism = GLES20.glGetUniformLocation(program, "uPrism")
             val uExit = GLES20.glGetUniformLocation(program, "uExit")
             val uGlowScale = GLES20.glGetUniformLocation(program, "uGlowScale")
             val uAlphaBoost = GLES20.glGetUniformLocation(program, "uAlphaBoost")
@@ -517,7 +509,6 @@ private class GlTextureGlowView(
             val uBlobs = GLES20.glGetUniformLocation(program, "uBlobs")
 
             GLES20.glDisable(GLES20.GL_DEPTH_TEST)
-            GLES20.glDisable(GLES20.GL_BLEND)
 
             while (running) {
                 val frameStart = System.nanoTime()
@@ -530,6 +521,8 @@ private class GlTextureGlowView(
                 val f = state.step(frameStart, meter.sample(elapsedProvider()))
 
                 GLES20.glUseProgram(program)
+                GLES20.glEnable(GLES20.GL_BLEND)
+                GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
                 GLES20.glUniform2f(uSize, cw.toFloat(), ch.toFloat())
                 GLES20.glUniform1f(uPxPerDp, f.pxPerDp)
                 GLES20.glUniform4f(uRadii, f.radiiPx[0], f.radiiPx[1], f.radiiPx[2], f.radiiPx[3])
@@ -553,15 +546,11 @@ private class GlTextureGlowView(
                 GLES20.glUniform1f(uOtherReach, f.otherReach)
                 GLES20.glUniform1f(uOtherPresence, f.otherPresence)
                 GLES20.glUniform1f(uOtherFront, f.otherFront)
-                GLES20.glUniform1f(uOrbitReach, f.orbitReach)
-                GLES20.glUniform1f(uOrbitPresence, f.orbitPresence)
-                GLES20.glUniform1f(uOrbitComet, f.orbitComet)
                 GLES20.glUniform1f(uWholeRing, f.wholeRing)
                 GLES20.glUniform1f(uRadiance, f.radiance)
                 GLES20.glUniform1f(uOriginLineHalfDp, f.originLineHalfDp)
                 GLES20.glUniform1f(uRimVivid, f.rimVivid)
                 GLES20.glUniform1f(uFilmVivid, f.filmVivid)
-                GLES20.glUniform1f(uPrism, f.prismDispersion)
                 GLES20.glUniform1f(uExit, f.exitProgress)
                 GLES20.glUniform1f(uGlowScale, f.glowScale)
                 GLES20.glUniform1f(uAlphaBoost, f.alphaBoost)
@@ -572,6 +561,7 @@ private class GlTextureGlowView(
                 GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad)
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
                 GLES20.glDisableVertexAttribArray(aPos)
+                GLES20.glDisable(GLES20.GL_BLEND)
 
                 EGL14.eglSwapBuffers(eglDisplay, eglSurface)
 

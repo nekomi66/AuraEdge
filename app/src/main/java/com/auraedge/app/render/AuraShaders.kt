@@ -1,19 +1,10 @@
 package com.auraedge.app.render
 
 /**
- * Dual-backend GPU shaders:
- * 1) AGSL RuntimeShader (Android 13+ / API 33+): renders directly onto the overlay View's
- *    hardware-accelerated Canvas with ZERO separate SurfaceView — ensuring 100% touch passthrough
- *    and silky 120Hz/144Hz VSync rendering.
- * 2) GLSL ES 2.0 (Android 8–12 / API 26–32): identical visual math rendered via TextureView EGL
- *    (still ZERO SurfaceView!).
- *
- * Visual enhancements over basic marquee glow:
- * - Optical prism chromatic dispersion (RGB micro-refraction along the edge normal)
- * - 4-stage luminous edge stack (specular filament + prism ribbon + mid bloom + ambient wash)
- * - Voice-reactive harmonic edge wave modulation
- * - Dual-Orbit comet collision starburst mode in addition to Rim Connect & Full Bloom
- * - Smooth filmic highlight compression and alpha-passthrough luminance compensation
+ * Dual-backend GPU shaders (AGSL RuntimeShader for API 33+, GLSL ES 2.0 for API 26–32)
+ * implementing the exact luminous 3-scale edge halo, sharp specular rim, liquid-silk
+ * Gaussian color blobs, and translucent radial glass membrane with touch-passthrough
+ * luminance compensation.
  */
 object AuraShaders {
 
@@ -41,15 +32,11 @@ object AuraShaders {
         uniform float uOtherReach;
         uniform float uOtherPresence;
         uniform float uOtherFront;
-        uniform float uOrbitReach;
-        uniform float uOrbitPresence;
-        uniform float uOrbitComet;
         uniform float uWholeRing;
         uniform float uRadiance;
         uniform float uOriginLineHalfDp;
         uniform float uRimVivid;
         uniform float uFilmVivid;
-        uniform float uPrism;
         uniform float uExit;
         uniform float uGlowScale;
         uniform float uAlphaBoost;
@@ -72,9 +59,9 @@ object AuraShaders {
         uniform float3 uB6;
         uniform float3 uB7;
 
-        const float PI = 3.14159265359;
-        const float HALF_PI = 1.57079632679;
-        const float TAU = 6.28318530718;
+        const float PI = 3.141592653589793;
+        const float HALF_PI = 1.5707963267948966;
+        const float TAU = 6.283185307179586;
 
         float circDist(float a, float b) {
             float d = abs(a - b);
@@ -92,48 +79,38 @@ object AuraShaders {
             return uP7;
         }
 
-        float3 blobColor(float u, float3 b, float3 pCol, inout float wsum) {
+        float3 blobAccum(float u, float3 b, float3 pCol, inout float wsum) {
             float d = circDist(u, b.x);
-            float sigma = 0.032 + 0.044 * b.z;
-            float w = exp(-(d * d) / (2.0 * sigma * sigma)) * (0.85 + 0.28 * b.z);
+            float sigma = 0.024 + 0.038 * b.z;
+            float w = exp(-(d * d) / (2.0 * sigma * sigma));
+            w *= 0.82 + 0.25 * b.z;
             wsum += w;
             return pCol * w;
         }
 
         float3 paletteAt(float u) {
-            float uu = fract(u);
-            float pos = uu * 8.0;
+            float pos = u * 8.0;
             float base = floor(pos);
             float f = fract(pos);
             f = f * f * (3.0 - 2.0 * f);
             int i0 = int(mod(base, 8.0));
             int i1 = int(mod(base + 1.0, 8.0));
-            float3 col = mix(palLookup(i0), palLookup(i1), f) * 0.18;
-            float wsum = 0.18;
-            col += blobColor(uu, uB0, uP0, wsum);
-            col += blobColor(uu, uB1, uP1, wsum);
-            col += blobColor(uu, uB2, uP2, wsum);
-            col += blobColor(uu, uB3, uP3, wsum);
-            col += blobColor(uu, uB4, uP4, wsum);
-            col += blobColor(uu, uB5, uP5, wsum);
-            col += blobColor(uu, uB6, uP6, wsum);
-            col += blobColor(uu, uB7, uP7, wsum);
+            float3 col = mix(palLookup(i0), palLookup(i1), f) * 0.14;
+            float wsum = 0.14;
+            col += blobAccum(u, uB0, uP0, wsum);
+            col += blobAccum(u, uB1, uP1, wsum);
+            col += blobAccum(u, uB2, uP2, wsum);
+            col += blobAccum(u, uB3, uP3, wsum);
+            col += blobAccum(u, uB4, uP4, wsum);
+            col += blobAccum(u, uB5, uP5, wsum);
+            col += blobAccum(u, uB6, uP6, wsum);
+            col += blobAccum(u, uB7, uP7, wsum);
             return col / wsum;
-        }
-
-        float3 prismPaletteAt(float u, float sDp) {
-            float3 baseCol = paletteAt(u);
-            if (uPrism <= 0.01) return baseCol;
-            float shift = 0.022 * uPrism * (0.55 + 0.45 * exp(-sDp / 14.0));
-            float3 cR = paletteAt(u + shift);
-            float3 cB = paletteAt(u - shift);
-            float3 dispersed = float3(cR.r, baseCol.g, cB.b);
-            return mix(baseCol, dispersed, clamp(uPrism * 0.72, 0.0, 0.9));
         }
 
         float3 vividCol(float3 c, float vivid) {
             float l = dot(c, float3(0.2126, 0.7152, 0.0722));
-            return clamp(mix(float3(l), c, vivid), 0.0, 1.45);
+            return clamp(mix(float3(l), c, vivid), 0.0, 1.35);
         }
 
         float perimeterCoord(float2 p, float2 h, float4 rr) {
@@ -153,7 +130,7 @@ object AuraShaders {
                     s = total - arcTL + q * arcTL;
                 } else if (p.y < -h.y + tl) {
                     s = clamp(p.x + h.x - tl, 0.0, lTop);
-                } else {
+                } else if (p.x < -h.x + tl) {
                     s = total - arcTL - clamp(p.y + h.y - tl, 0.0, lLeft);
                 }
             } else if (p.x > 0.0 && p.y <= 0.0) {
@@ -163,7 +140,7 @@ object AuraShaders {
                     s = lTop + q * arcTR;
                 } else if (p.y < -h.y + tr) {
                     s = clamp(p.x + h.x - tl, 0.0, lTop);
-                } else {
+                } else if (p.x > h.x - tr) {
                     s = lTop + arcTR + clamp(p.y + h.y - tr, 0.0, lRight);
                 }
             } else if (p.x > 0.0 && p.y > 0.0) {
@@ -173,7 +150,7 @@ object AuraShaders {
                     s = lTop + arcTR + lRight + q * arcBR;
                 } else if (p.y > h.y - br) {
                     s = lTop + arcTR + lRight + arcBR + clamp((h.x - br) - p.x, 0.0, lBottom);
-                } else {
+                } else if (p.x > h.x - br) {
                     s = lTop + arcTR + clamp(p.y + h.y - tr, 0.0, lRight);
                 }
             } else {
@@ -183,7 +160,7 @@ object AuraShaders {
                     s = lTop + arcTR + lRight + arcBR + lBottom + q * arcBL;
                 } else if (p.y > h.y - bl) {
                     s = lTop + arcTR + lRight + arcBR + clamp((h.x - br) - p.x, 0.0, lBottom);
-                } else {
+                } else if (p.x < -h.x + bl) {
                     s = lTop + arcTR + lRight + arcBR + lBottom + arcBL + clamp((h.y - bl) - p.y, 0.0, lLeft);
                 }
             }
@@ -193,116 +170,93 @@ object AuraShaders {
         half4 main(float2 fragCoord) {
             float2 h = 0.5 * uSize;
             float2 p = fragCoord - h;
-
             float r = (p.x < 0.0) ? ((p.y < 0.0) ? uRadii.x : uRadii.w)
                                   : ((p.y < 0.0) ? uRadii.y : uRadii.z);
             float2 q = abs(p) - h + float2(r);
             float sd = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
             float dIn = -sd / uPxPerDp;
-            if (dIn < -0.35 || uAlpha <= 0.002) {
+            if (dIn < -0.25 || uAlpha <= 0.002) {
                 return half4(0.0);
             }
-
             float s = max(dIn, 0.0);
             float u = perimeterCoord(p, h, uRadii);
-            float cd = circDist(u, uOriginU);
-            float cdOpp = circDist(u, fract(uOriginU + 0.5));
 
-            // Origin radial distance & ignition filament
             float axisT = (uFilmAxis < 0.5) ? (p.y / h.y * 0.5 + 0.5)
                                             : (p.x / h.x * 0.5 + 0.5);
             float2 originPx = uFilmOrigin * h;
             float rDp = length(p - originPx) / uPxPerDp;
 
+            float originMask = smoothstep(0.955, 0.992, -dot(p / h, uSweepDir));
+            float originStrip = originMask * uOriginStrip;
+            float cdOpp = circDist(u, fract(uOriginU + 0.5));
+            float otherLit = (1.0 - smoothstep(uOtherReach - 0.004, uOtherReach + 0.028, cdOpp))
+                           * uOtherPresence;
+            float otherFront = exp(-pow((cdOpp - uOtherReach) / 0.024, 2.0)) * uOtherFront;
+            float meet = exp(-pow(cdOpp / 0.030, 2.0)) * uMeet;
+
+            float microScale = max(0.62, uGlowScale);
+            float radLen = max(11.0, 24.0 * uWidth * microScale);
             float2 fromOrigin = p - originPx;
             float along = (uFilmAxis < 0.5) ? fromOrigin.y : fromOrigin.x;
             float perp = (uFilmAxis < 0.5) ? fromOrigin.x : fromOrigin.y;
             float halfPx = uOriginLineHalfDp * uPxPerDp;
             float over = max(abs(along) - halfPx, 0.0);
             float lineDp = sqrt(over * over + perp * perp) / uPxPerDp;
-
-            float microScale = max(0.55, uGlowScale);
-            float radLen = max(10.0, 25.0 * uWidth * microScale);
             float rad = exp(-pow(lineDp / radLen, 2.0)) * uRadiance;
-            float radHot = exp(-pow(lineDp / (radLen * 0.38), 2.0)) * uRadiance;
+            float radHot = exp(-pow(lineDp / (radLen * 0.42), 2.0)) * uRadiance;
 
-            // Mode 0/1 reveal signals
-            float originMask = smoothstep(0.94, 0.992, -dot(p / h, uSweepDir));
-            float originStrip = originMask * uOriginStrip;
-            float otherLit = (1.0 - smoothstep(uOtherReach - 0.005, uOtherReach + 0.032, cdOpp)) * uOtherPresence;
-            float otherFront = exp(-pow((cdOpp - uOtherReach) / 0.024, 2.0)) * uOtherFront;
+            float reveal = clamp(originStrip + otherLit + 0.95 * otherFront + 0.80 * meet
+                                 + uWholeRing + 0.45 * rad + 0.95 * radHot, 0.0, 1.0);
 
-            // Mode 2 (Dual Orbit) comet trails
-            float orbitLit = (1.0 - smoothstep(uOrbitReach - 0.006, uOrbitReach + 0.025, cd)) * uOrbitPresence;
-            float orbitHead = exp(-pow((cd - uOrbitReach) / 0.022, 2.0)) * uOrbitComet;
-            float meet = exp(-pow(cdOpp / 0.034, 2.0)) * uMeet;
+            float3 paletteCol = paletteAt(u);
+            float breathe = 0.93 + 0.07 * sin(TAU * (1.35 * u - 0.08 * uFlow)
+                          + 0.55 * sin(TAU * (0.55 * u + 0.031 * uFlow)));
 
-            float reveal = clamp(
-                originStrip + otherLit + 0.95 * otherFront +
-                orbitLit + 1.05 * orbitHead + 0.85 * meet +
-                uWholeRing + 0.45 * rad + 0.95 * radHot,
-                0.0, 1.0
-            );
-
-            // Organic voice-driven harmonic edge thickness ripple
-            float waveMod = 1.0 + (0.08 + 0.16 * uVoice) * sin(TAU * (3.0 * u - 0.42 * uFlow))
-                          + (0.05 + 0.10 * uVoice) * sin(TAU * (5.0 * u + 0.65 * uFlow));
-            float breathe = 0.92 + 0.08 * sin(TAU * (1.45 * u - 0.12 * uFlow)
-                          + 0.55 * sin(TAU * (0.65 * u + 0.05 * uFlow)));
-
-            // 4-stage optical edge halo
-            float voiceBoost = 1.0 + 0.48 * uVoice;
-            float crest = 1.0 + 0.24 * otherFront + 0.30 * orbitHead + 0.22 * meet + 0.26 * rad + 0.14 * uBloom;
-            float gw = max(0.08, uWidth * uGlowScale * voiceBoost * crest * waveMod * (1.0 - 0.40 * uExit));
-
-            float h1 = exp(-s / (1.55 * gw));
-            float h2 = exp(-s / (5.2 * gw));
-            float h3 = exp(-s / (14.5 * gw));
-            float h4 = exp(-s / (28.0 * gw));
-            float halo = 0.40 * h1 + 0.32 * h2 + 0.19 * h3 + 0.09 * h4;
-            halo *= 1.0 - smoothstep(32.0 * gw, 50.0 * gw, s);
-
-            float coreW = max(0.75, 1.24 * uWidth * uGlowScale * (1.0 + 0.22 * uVoice) * (1.0 + 0.14 * uBloom) * (1.0 - 0.20 * uExit));
+            float voiceBoost = 1.0 + 0.42 * uVoice;
+            float crest = 1.0 + 0.20 * otherFront + 0.16 * meet + 0.26 * rad + 0.12 * uBloom;
+            float gw = max(0.08, uWidth * uGlowScale * voiceBoost * crest * (1.0 - 0.42 * uExit));
+            float h1 = exp(-s / (1.7 * gw));
+            float h2 = exp(-s / (5.5 * gw));
+            float h3 = exp(-s / (15.0 * gw));
+            float halo = 0.44 * h1 + 0.34 * h2 + 0.22 * h3;
+            halo *= 1.0 - smoothstep(29.0 * gw, 44.0 * gw, s);
+            float coreW = max(0.80, 1.28 * uWidth * uGlowScale * (1.0 + 0.20 * uVoice)
+                              * (1.0 + 0.12 * uBloom) * (1.0 - 0.20 * uExit));
             float core = exp(-pow(s / coreW, 2.0));
-            float edgeAA = smoothstep(-0.28, 0.50, dIn);
+            float edgeAA = smoothstep(-0.22, 0.52, dIn);
 
-            float energy = (0.96 * halo * breathe + 0.54 * core)
-                         * (1.0 + 0.20 * otherFront + 0.26 * orbitHead + 0.18 * meet + 0.24 * rad + 0.16 * uBloom);
-            energy += (0.72 * otherFront + 0.88 * orbitHead + 0.42 * meet + 0.62 * rad + 0.90 * radHot)
-                      * (0.52 * halo + 0.96 * core);
-            energy *= 0.98 + 0.08 * uVoice + 0.05 * uBloom;
+            float energy = (0.94 * halo * breathe + 0.48 * core)
+                           * (1.0 + 0.18 * otherFront + 0.14 * meet + 0.24 * rad + 0.14 * uBloom);
+            energy += (0.68 * otherFront + 0.30 * meet + 0.60 * rad + 0.85 * radHot)
+                      * (0.55 * halo + 0.95 * core);
+            energy *= 0.95 + 0.06 * uVoice + 0.04 * uBloom;
+            float aMain = uAlpha * reveal * edgeAA
+                        * clamp(energy * (0.94 + 0.06 * uRimVivid) * uAlphaBoost, 0.0, 1.0);
+            float aMicro = uAlpha * edgeAA * clamp((0.70 * rad + 0.95 * radHot) * uAlphaBoost, 0.0, 0.95);
 
-            float aMain = uAlpha * reveal * edgeAA * clamp(energy * (0.95 + 0.06 * uRimVivid) * uAlphaBoost, 0.0, 1.0);
-            float aMicro = uAlpha * edgeAA * clamp((0.72 * rad + 0.96 * radHot) * uAlphaBoost, 0.0, 0.96);
-
-            float3 paletteCol = prismPaletteAt(u, s);
-            float3 col = paletteCol * (1.14 + 0.36 * uVoice + 0.26 * core + 0.18 * otherFront
-                                       + 0.22 * orbitHead + 0.14 * meet + 0.12 * uBloom + 0.14 * rad);
+            float3 col = paletteCol * (1.10 + 0.34 * uVoice + 0.22 * core + 0.16 * otherFront
+                                       + 0.10 * meet + 0.10 * uBloom + 0.14 * rad);
             col = vividCol(col, uRimVivid);
-            float whiteMix = clamp(0.11 * core + 0.82 * otherFront + 0.88 * orbitHead
-                                   + 0.62 * meet + 0.82 * radHot + 0.42 * rad, 0.0, 0.96);
-            col = mix(col, float3(1.0, 0.99, 0.99), whiteMix);
-            // Filmic soft highlight roll-off to keep bright colors lush instead of clipped
-            col = col / (1.0 + 0.12 * col);
+            float whiteMix = clamp(0.07 * core + 0.82 * otherFront + 0.50 * meet
+                                   + 0.80 * radHot + 0.40 * rad, 0.0, 0.95);
+            col = mix(col, float3(1.0, 0.985, 0.98), whiteMix);
+            float3 microCol = vividCol(paletteCol * 1.15, uRimVivid);
+            microCol = mix(microCol, float3(1.0, 0.985, 0.98),
+                           clamp(0.45 * rad + 0.90 * radHot, 0.0, 0.95));
 
-            float3 microCol = vividCol(paletteCol * 1.18, uRimVivid);
-            microCol = mix(microCol, float3(1.0, 0.99, 0.99), clamp(0.45 * rad + 0.92 * radHot, 0.0, 0.96));
-            microCol = clamp(microCol, 0.0, 1.0);
-
-            // Translucent iridescent radial glass veil
-            float edgeSoft = max(8.0, uFilmMaxRadiusDp * 0.048);
+            float edgeSoft = max(8.0, uFilmMaxRadiusDp * 0.046);
             float cover = 1.0 - smoothstep(uFilmRadius - edgeSoft, uFilmRadius + edgeSoft, rDp);
-            float filmEdgeBand = exp(-pow((rDp - (uFilmRadius - edgeSoft * 0.32)) / (edgeSoft * 0.78), 2.0)) * uFilmEdge;
+            float filmEdge = exp(-pow((rDp - (uFilmRadius - edgeSoft * 0.35)) / (edgeSoft * 0.80), 2.0))
+                           * uFilmEdge;
             float filmU = fract(uOriginU + (axisT - uFilmOriginPos) * uFilmColorSpan
-                                + 0.010 * sin(p.x / h.x * 2.9 + p.y / h.y * 2.1 + uFlow * 0.85));
+                                + 0.006 * sin(p.x / h.x * 2.7 + p.y / h.y * 1.9 + uFlow * 0.7));
             float3 filmCol = vividCol(paletteAt(filmU), uFilmVivid);
-            float shimmer = 0.88 + 0.12 * sin(p.x / h.x * 5.2 + p.y / h.y * 3.6 + uFlow * 1.1);
-            filmCol *= 1.16 * shimmer;
-            filmCol = mix(filmCol, float3(1.0, 0.985, 0.99), clamp(0.08 + 0.28 * filmEdgeBand, 0.0, 0.56));
-            filmCol = clamp(filmCol, 0.0, 1.0);
-
+            float haze = 0.90 + 0.10 * sin(p.x / h.x * 5.0 + p.y / h.y * 3.3 + uFlow * 0.8);
+            filmCol *= 1.15 * haze;
+            filmCol = mix(filmCol, float3(1.0, 0.975, 0.97), clamp(0.06 + 0.22 * filmEdge, 0.0, 0.50));
             float filmPower = 0.90 + 0.10 * uFilmVivid;
-            float aFilm = clamp(uAlpha * (0.115 * cover * uFilmAlpha * filmPower + 0.20 * filmEdgeBand) * uAlphaBoost, 0.0, 0.44);
+            float aFilm = clamp(uAlpha * (0.112 * cover * uFilmAlpha * filmPower + 0.18 * filmEdge) * uAlphaBoost,
+                                0.0, 0.42);
 
             float aPrev = aMain + aMicro * (1.0 - aMain);
             float3 rgb = col * aMain + microCol * aMicro * (1.0 - aMain);
@@ -311,9 +265,7 @@ object AuraShaders {
                 return half4(0.0);
             }
             rgb += filmCol * aFilm * (1.0 - aPrev);
-            // Clamp premultiplied channels safely within [0, a]
-            float3 finalRgb = clamp(rgb, float3(0.0), float3(a));
-            return half4(finalRgb, clamp(a, 0.0, 1.0));
+            return half4(clamp(rgb, 0.0, 1.30), clamp(a, 0.0, 1.0));
         }
     """.trimIndent()
 
@@ -354,24 +306,20 @@ object AuraShaders {
         uniform float uOtherReach;
         uniform float uOtherPresence;
         uniform float uOtherFront;
-        uniform float uOrbitReach;
-        uniform float uOrbitPresence;
-        uniform float uOrbitComet;
         uniform float uWholeRing;
         uniform float uRadiance;
         uniform float uOriginLineHalfDp;
         uniform float uRimVivid;
         uniform float uFilmVivid;
-        uniform float uPrism;
         uniform float uExit;
         uniform float uGlowScale;
         uniform float uAlphaBoost;
         uniform vec3 uPalette[8];
         uniform vec3 uBlobs[8];
 
-        const float PI = 3.14159265359;
-        const float HALF_PI = 1.57079632679;
-        const float TAU = 6.28318530718;
+        const float PI = 3.141592653589793;
+        const float HALF_PI = 1.5707963267948966;
+        const float TAU = 6.283185307179586;
 
         float circDist(float a, float b) {
             float d = abs(a - b);
@@ -387,42 +335,6 @@ object AuraShaders {
             if (idx == 5) return uPalette[5];
             if (idx == 6) return uPalette[6];
             return uPalette[7];
-        }
-
-        vec3 paletteAt(float u) {
-            float uu = fract(u);
-            float pos = uu * 8.0;
-            float base = floor(pos);
-            float f = fract(pos);
-            f = f * f * (3.0 - 2.0 * f);
-            int i0 = int(mod(base, 8.0));
-            int i1 = int(mod(base + 1.0, 8.0));
-            vec3 col = mix(palLookup(i0), palLookup(i1), f) * 0.18;
-            float wsum = 0.18;
-            for (int i = 0; i < 8; i++) {
-                vec3 b = uBlobs[i];
-                float d = circDist(uu, b.x);
-                float sigma = 0.032 + 0.044 * b.z;
-                float w = exp(-(d * d) / (2.0 * sigma * sigma)) * (0.85 + 0.28 * b.z);
-                col += uPalette[i] * w;
-                wsum += w;
-            }
-            return col / wsum;
-        }
-
-        vec3 prismPaletteAt(float u, float sDp) {
-            vec3 baseCol = paletteAt(u);
-            if (uPrism <= 0.01) return baseCol;
-            float shift = 0.022 * uPrism * (0.55 + 0.45 * exp(-sDp / 14.0));
-            vec3 cR = paletteAt(u + shift);
-            vec3 cB = paletteAt(u - shift);
-            vec3 dispersed = vec3(cR.r, baseCol.g, cB.b);
-            return mix(baseCol, dispersed, clamp(uPrism * 0.72, 0.0, 0.9));
-        }
-
-        vec3 vividCol(vec3 c, float vivid) {
-            float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-            return clamp(mix(vec3(l), c, vivid), 0.0, 1.45);
         }
 
         float perimeterCoord(vec2 p, vec2 h, vec4 rr) {
@@ -442,7 +354,7 @@ object AuraShaders {
                     s = total - arcTL + q * arcTL;
                 } else if (p.y < -h.y + tl) {
                     s = clamp(p.x + h.x - tl, 0.0, lTop);
-                } else {
+                } else if (p.x < -h.x + tl) {
                     s = total - arcTL - clamp(p.y + h.y - tl, 0.0, lLeft);
                 }
             } else if (p.x > 0.0 && p.y <= 0.0) {
@@ -452,7 +364,7 @@ object AuraShaders {
                     s = lTop + q * arcTR;
                 } else if (p.y < -h.y + tr) {
                     s = clamp(p.x + h.x - tl, 0.0, lTop);
-                } else {
+                } else if (p.x > h.x - tr) {
                     s = lTop + arcTR + clamp(p.y + h.y - tr, 0.0, lRight);
                 }
             } else if (p.x > 0.0 && p.y > 0.0) {
@@ -462,7 +374,7 @@ object AuraShaders {
                     s = lTop + arcTR + lRight + q * arcBR;
                 } else if (p.y > h.y - br) {
                     s = lTop + arcTR + lRight + arcBR + clamp((h.x - br) - p.x, 0.0, lBottom);
-                } else {
+                } else if (p.x > h.x - br) {
                     s = lTop + arcTR + clamp(p.y + h.y - tr, 0.0, lRight);
                 }
             } else {
@@ -472,11 +384,37 @@ object AuraShaders {
                     s = lTop + arcTR + lRight + arcBR + lBottom + q * arcBL;
                 } else if (p.y > h.y - bl) {
                     s = lTop + arcTR + lRight + arcBR + clamp((h.x - br) - p.x, 0.0, lBottom);
-                } else {
+                } else if (p.x < -h.x + bl) {
                     s = lTop + arcTR + lRight + arcBR + lBottom + arcBL + clamp((h.y - bl) - p.y, 0.0, lLeft);
                 }
             }
             return fract(s / total);
+        }
+
+        vec3 paletteAt(float u) {
+            float pos = u * 8.0;
+            float base = floor(pos);
+            float f = fract(pos);
+            f = f * f * (3.0 - 2.0 * f);
+            int i0 = int(mod(base, 8.0));
+            int i1 = int(mod(base + 1.0, 8.0));
+            vec3 col = mix(palLookup(i0), palLookup(i1), f) * 0.14;
+            float wsum = 0.14;
+            for (int i = 0; i < 8; i++) {
+                vec3 b = uBlobs[i];
+                float d = circDist(u, b.x);
+                float sigma = 0.024 + 0.038 * b.z;
+                float w = exp(-(d * d) / (2.0 * sigma * sigma));
+                w *= 0.82 + 0.25 * b.z;
+                col += uPalette[i] * w;
+                wsum += w;
+            }
+            return col / wsum;
+        }
+
+        vec3 vividCol(vec3 c, float vivid) {
+            float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            return clamp(mix(vec3(l), c, vivid), 0.0, 1.35);
         }
 
         void main() {
@@ -487,109 +425,93 @@ object AuraShaders {
             vec2 q = abs(p) - h + vec2(r);
             float sd = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
             float dIn = -sd / uPxPerDp;
-            if (dIn < -0.35 || uAlpha <= 0.002) discard;
-
+            if (dIn < -0.25 || uAlpha <= 0.002) discard;
             float s = max(dIn, 0.0);
             float u = perimeterCoord(p, h, uRadii);
-            float cd = circDist(u, uOriginU);
-            float cdOpp = circDist(u, fract(uOriginU + 0.5));
 
             float axisT = (uFilmAxis < 0.5) ? (p.y / h.y * 0.5 + 0.5)
                                             : (p.x / h.x * 0.5 + 0.5);
             vec2 originPx = uFilmOrigin * h;
             float rDp = length(p - originPx) / uPxPerDp;
 
+            float originMask = smoothstep(0.955, 0.992, -dot(p / h, uSweepDir));
+            float originStrip = originMask * uOriginStrip;
+            float cdOpp = circDist(u, fract(uOriginU + 0.5));
+            float otherLit = (1.0 - smoothstep(uOtherReach - 0.004, uOtherReach + 0.028, cdOpp))
+                           * uOtherPresence;
+            float otherFront = exp(-pow((cdOpp - uOtherReach) / 0.024, 2.0)) * uOtherFront;
+            float meet = exp(-pow(cdOpp / 0.030, 2.0)) * uMeet;
+
+            float microScale = max(0.62, uGlowScale);
+            float radLen = max(11.0, 24.0 * uWidth * microScale);
             vec2 fromOrigin = p - originPx;
             float along = (uFilmAxis < 0.5) ? fromOrigin.y : fromOrigin.x;
             float perp = (uFilmAxis < 0.5) ? fromOrigin.x : fromOrigin.y;
             float halfPx = uOriginLineHalfDp * uPxPerDp;
             float over = max(abs(along) - halfPx, 0.0);
             float lineDp = sqrt(over * over + perp * perp) / uPxPerDp;
-
-            float microScale = max(0.55, uGlowScale);
-            float radLen = max(10.0, 25.0 * uWidth * microScale);
             float rad = exp(-pow(lineDp / radLen, 2.0)) * uRadiance;
-            float radHot = exp(-pow(lineDp / (radLen * 0.38), 2.0)) * uRadiance;
+            float radHot = exp(-pow(lineDp / (radLen * 0.42), 2.0)) * uRadiance;
 
-            float originMask = smoothstep(0.94, 0.992, -dot(p / h, uSweepDir));
-            float originStrip = originMask * uOriginStrip;
-            float otherLit = (1.0 - smoothstep(uOtherReach - 0.005, uOtherReach + 0.032, cdOpp)) * uOtherPresence;
-            float otherFront = exp(-pow((cdOpp - uOtherReach) / 0.024, 2.0)) * uOtherFront;
+            float reveal = clamp(originStrip + otherLit + 0.95 * otherFront + 0.80 * meet
+                                 + uWholeRing + 0.45 * rad + 0.95 * radHot, 0.0, 1.0);
 
-            float orbitLit = (1.0 - smoothstep(uOrbitReach - 0.006, uOrbitReach + 0.025, cd)) * uOrbitPresence;
-            float orbitHead = exp(-pow((cd - uOrbitReach) / 0.022, 2.0)) * uOrbitComet;
-            float meet = exp(-pow(cdOpp / 0.034, 2.0)) * uMeet;
+            vec3 paletteCol = paletteAt(u);
+            float breathe = 0.93 + 0.07 * sin(TAU * (1.35 * u - 0.08 * uFlow)
+                          + 0.55 * sin(TAU * (0.55 * u + 0.031 * uFlow)));
 
-            float reveal = clamp(
-                originStrip + otherLit + 0.95 * otherFront +
-                orbitLit + 1.05 * orbitHead + 0.85 * meet +
-                uWholeRing + 0.45 * rad + 0.95 * radHot,
-                0.0, 1.0
-            );
-
-            float waveMod = 1.0 + (0.08 + 0.16 * uVoice) * sin(TAU * (3.0 * u - 0.42 * uFlow))
-                          + (0.05 + 0.10 * uVoice) * sin(TAU * (5.0 * u + 0.65 * uFlow));
-            float breathe = 0.92 + 0.08 * sin(TAU * (1.45 * u - 0.12 * uFlow)
-                          + 0.55 * sin(TAU * (0.65 * u + 0.05 * uFlow)));
-
-            float voiceBoost = 1.0 + 0.48 * uVoice;
-            float crest = 1.0 + 0.24 * otherFront + 0.30 * orbitHead + 0.22 * meet + 0.26 * rad + 0.14 * uBloom;
-            float gw = max(0.08, uWidth * uGlowScale * voiceBoost * crest * waveMod * (1.0 - 0.40 * uExit));
-
-            float h1 = exp(-s / (1.55 * gw));
-            float h2 = exp(-s / (5.2 * gw));
-            float h3 = exp(-s / (14.5 * gw));
-            float h4 = exp(-s / (28.0 * gw));
-            float halo = 0.40 * h1 + 0.32 * h2 + 0.19 * h3 + 0.09 * h4;
-            halo *= 1.0 - smoothstep(32.0 * gw, 50.0 * gw, s);
-
-            float coreW = max(0.75, 1.24 * uWidth * uGlowScale * (1.0 + 0.22 * uVoice) * (1.0 + 0.14 * uBloom) * (1.0 - 0.20 * uExit));
+            float voiceBoost = 1.0 + 0.42 * uVoice;
+            float crest = 1.0 + 0.20 * otherFront + 0.16 * meet + 0.26 * rad + 0.12 * uBloom;
+            float gw = max(0.08, uWidth * uGlowScale * voiceBoost * crest * (1.0 - 0.42 * uExit));
+            float h1 = exp(-s / (1.7 * gw));
+            float h2 = exp(-s / (5.5 * gw));
+            float h3 = exp(-s / (15.0 * gw));
+            float halo = 0.44 * h1 + 0.34 * h2 + 0.22 * h3;
+            halo *= 1.0 - smoothstep(29.0 * gw, 44.0 * gw, s);
+            float coreW = max(0.80, 1.28 * uWidth * uGlowScale * (1.0 + 0.20 * uVoice)
+                              * (1.0 + 0.12 * uBloom) * (1.0 - 0.20 * uExit));
             float core = exp(-pow(s / coreW, 2.0));
-            float edgeAA = smoothstep(-0.28, 0.50, dIn);
+            float edgeAA = smoothstep(-0.22, 0.52, dIn);
 
-            float energy = (0.96 * halo * breathe + 0.54 * core)
-                         * (1.0 + 0.20 * otherFront + 0.26 * orbitHead + 0.18 * meet + 0.24 * rad + 0.16 * uBloom);
-            energy += (0.72 * otherFront + 0.88 * orbitHead + 0.42 * meet + 0.62 * rad + 0.90 * radHot)
-                      * (0.52 * halo + 0.96 * core);
-            energy *= 0.98 + 0.08 * uVoice + 0.05 * uBloom;
+            float energy = (0.94 * halo * breathe + 0.48 * core)
+                           * (1.0 + 0.18 * otherFront + 0.14 * meet + 0.24 * rad + 0.14 * uBloom);
+            energy += (0.68 * otherFront + 0.30 * meet + 0.60 * rad + 0.85 * radHot)
+                      * (0.55 * halo + 0.95 * core);
+            energy *= 0.95 + 0.06 * uVoice + 0.04 * uBloom;
+            float aMain = uAlpha * reveal * edgeAA
+                        * clamp(energy * (0.94 + 0.06 * uRimVivid) * uAlphaBoost, 0.0, 1.0);
+            float aMicro = uAlpha * edgeAA * clamp((0.70 * rad + 0.95 * radHot) * uAlphaBoost, 0.0, 0.95);
 
-            float aMain = uAlpha * reveal * edgeAA * clamp(energy * (0.95 + 0.06 * uRimVivid) * uAlphaBoost, 0.0, 1.0);
-            float aMicro = uAlpha * edgeAA * clamp((0.72 * rad + 0.96 * radHot) * uAlphaBoost, 0.0, 0.96);
-
-            vec3 paletteCol = prismPaletteAt(u, s);
-            vec3 col = paletteCol * (1.14 + 0.36 * uVoice + 0.26 * core + 0.18 * otherFront
-                                     + 0.22 * orbitHead + 0.14 * meet + 0.12 * uBloom + 0.14 * rad);
+            vec3 col = paletteCol * (1.10 + 0.34 * uVoice + 0.22 * core + 0.16 * otherFront
+                                     + 0.10 * meet + 0.10 * uBloom + 0.14 * rad);
             col = vividCol(col, uRimVivid);
-            float whiteMix = clamp(0.11 * core + 0.82 * otherFront + 0.88 * orbitHead
-                                   + 0.62 * meet + 0.82 * radHot + 0.42 * rad, 0.0, 0.96);
-            col = mix(col, vec3(1.0, 0.99, 0.99), whiteMix);
-            col = col / (1.0 + 0.12 * col);
+            float whiteMix = clamp(0.07 * core + 0.82 * otherFront + 0.50 * meet
+                                   + 0.80 * radHot + 0.40 * rad, 0.0, 0.95);
+            col = mix(col, vec3(1.0, 0.985, 0.98), whiteMix);
+            vec3 microCol = vividCol(paletteCol * 1.15, uRimVivid);
+            microCol = mix(microCol, vec3(1.0, 0.985, 0.98),
+                           clamp(0.45 * rad + 0.90 * radHot, 0.0, 0.95));
 
-            vec3 microCol = vividCol(paletteCol * 1.18, uRimVivid);
-            microCol = mix(microCol, vec3(1.0, 0.99, 0.99), clamp(0.45 * rad + 0.92 * radHot, 0.0, 0.96));
-            microCol = clamp(microCol, 0.0, 1.0);
-
-            float edgeSoft = max(8.0, uFilmMaxRadiusDp * 0.048);
+            float edgeSoft = max(8.0, uFilmMaxRadiusDp * 0.046);
             float cover = 1.0 - smoothstep(uFilmRadius - edgeSoft, uFilmRadius + edgeSoft, rDp);
-            float filmEdgeBand = exp(-pow((rDp - (uFilmRadius - edgeSoft * 0.32)) / (edgeSoft * 0.78), 2.0)) * uFilmEdge;
+            float filmEdge = exp(-pow((rDp - (uFilmRadius - edgeSoft * 0.35)) / (edgeSoft * 0.80), 2.0))
+                           * uFilmEdge;
             float filmU = fract(uOriginU + (axisT - uFilmOriginPos) * uFilmColorSpan
-                                + 0.010 * sin(p.x / h.x * 2.9 + p.y / h.y * 2.1 + uFlow * 0.85));
+                                + 0.006 * sin(p.x / h.x * 2.7 + p.y / h.y * 1.9 + uFlow * 0.7));
             vec3 filmCol = vividCol(paletteAt(filmU), uFilmVivid);
-            float shimmer = 0.88 + 0.12 * sin(p.x / h.x * 5.2 + p.y / h.y * 3.6 + uFlow * 1.1);
-            filmCol *= 1.16 * shimmer;
-            filmCol = mix(filmCol, vec3(1.0, 0.985, 0.99), clamp(0.08 + 0.28 * filmEdgeBand, 0.0, 0.56));
-            filmCol = clamp(filmCol, 0.0, 1.0);
-
+            float haze = 0.90 + 0.10 * sin(p.x / h.x * 5.0 + p.y / h.y * 3.3 + uFlow * 0.8);
+            filmCol *= 1.15 * haze;
+            filmCol = mix(filmCol, vec3(1.0, 0.975, 0.97), clamp(0.06 + 0.22 * filmEdge, 0.0, 0.50));
             float filmPower = 0.90 + 0.10 * uFilmVivid;
-            float aFilm = clamp(uAlpha * (0.115 * cover * uFilmAlpha * filmPower + 0.20 * filmEdgeBand) * uAlphaBoost, 0.0, 0.44);
+            float aFilm = clamp(uAlpha * (0.112 * cover * uFilmAlpha * filmPower + 0.18 * filmEdge) * uAlphaBoost,
+                                0.0, 0.42);
 
             float aPrev = aMain + aMicro * (1.0 - aMain);
             vec3 rgb = col * aMain + microCol * aMicro * (1.0 - aMain);
             float a = aPrev + aFilm * (1.0 - aPrev);
             if (a < 0.003) discard;
             rgb += filmCol * aFilm * (1.0 - aPrev);
-            vec3 finalRgb = clamp(rgb, vec3(0.0), vec3(a));
-            gl_FragColor = vec4(finalRgb, clamp(a, 0.0, 1.0));
+            gl_FragColor = vec4(clamp(rgb, 0.0, 1.30), clamp(a, 0.0, 1.0));
         }
     """.trimIndent()
 }

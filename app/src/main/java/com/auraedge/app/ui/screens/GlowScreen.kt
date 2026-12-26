@@ -212,8 +212,7 @@ fun GlowScreen(
                 SegmentedPillRow(
                     options = listOf(
                         IntroStyle.EXTEND to stringResource(R.string.intro_extend),
-                        IntroStyle.FADE to stringResource(R.string.intro_fade),
-                        IntroStyle.ORBIT to stringResource(R.string.intro_orbit)
+                        IntroStyle.FADE to stringResource(R.string.intro_fade)
                     ),
                     selected = config.introStyle,
                     onSelect = { style -> onUpdateConfig { it.copy(introStyle = style) } }
@@ -222,7 +221,6 @@ fun GlowScreen(
                 val desc = when (config.introStyle) {
                     IntroStyle.EXTEND -> stringResource(R.string.intro_extend_desc)
                     IntroStyle.FADE -> stringResource(R.string.intro_fade_desc)
-                    IntroStyle.ORBIT -> stringResource(R.string.intro_orbit_desc)
                 }
                 Text(
                     text = desc,
@@ -234,7 +232,7 @@ fun GlowScreen(
                     label = stringResource(R.string.label_wave_strength),
                     valueText = "${(config.waveStrength * 100f).roundToInt()}%",
                     value = config.waveStrength,
-                    valueRange = 0f..1.6f,
+                    valueRange = 0f..1.0f,
                     onValueChange = { v -> onUpdateConfig { it.copy(waveStrength = v) } }
                 )
                 AuraSliderRow(
@@ -338,13 +336,6 @@ fun GlowScreen(
                     value = config.rimVivid,
                     valueRange = 0.55f..1.75f,
                     onValueChange = { v -> onUpdateConfig { it.copy(rimVivid = v) } }
-                )
-                AuraSliderRow(
-                    label = stringResource(R.string.label_prism_dispersion),
-                    valueText = "${(config.prismDispersion * 100f).roundToInt()}%",
-                    value = config.prismDispersion,
-                    valueRange = 0f..1.4f,
-                    onValueChange = { v -> onUpdateConfig { it.copy(prismDispersion = v) } }
                 )
                 AuraSliderRow(
                     label = stringResource(R.string.label_flow_speed),

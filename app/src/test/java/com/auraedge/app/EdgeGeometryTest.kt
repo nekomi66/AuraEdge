@@ -41,24 +41,30 @@ class EdgeGeometryTest {
     }
 
     @Test
-    fun animationState_completesAllIntroModesAndExitCleanly() {
+    fun animationState_completesExtendAndFadeAndExitCleanly() {
         for (style in IntroStyle.entries) {
             val cfg = EdgeConfig(introStyle = style, waveDurationSec = 1.0f)
             val anim = AuraAnimationState(cfg, preview = false)
             anim.setViewport(1080f, 2400f, 3f)
             anim.start(nowNanos = 1_000_000_000L)
 
-            val early = anim.step(nowNanos = 1_200_000_000L, rawVoiceLevel = 0.4f)
-            assertTrue("Alpha should fade in quickly", early.alpha > 0.8f)
+            val early = anim.step(nowNanos = 1_150_000_000L, rawVoiceLevel = 0.4f)
+            assertTrue("Alpha should fade in quickly", early.alpha > 0.9f)
 
             val settled = anim.step(nowNanos = 2_500_000_000L, rawVoiceLevel = 0.5f)
-            assertTrue("Whole ring should be active after intro for $style", settled.wholeRing > 0.9f)
+            if (style == IntroStyle.FADE) {
+                assertTrue("Whole ring should be active after FADE intro", settled.wholeRing > 0.95f)
+            } else {
+                assertTrue("Origin strip should be lit after EXTEND intro", settled.originStrip > 0.95f)
+                assertTrue("Opposite rim should fully wrap after EXTEND intro", settled.otherReach > 0.50f)
+                assertTrue("Opposite presence should be 1 after EXTEND intro", settled.otherPresence > 0.95f)
+            }
             assertFalse(anim.isDismissedAndDone(2_500_000_000L))
 
             anim.dismiss(nowNanos = 3_000_000_000L)
-            val exiting = anim.step(nowNanos = 3_210_000_000L, rawVoiceLevel = 0.2f)
+            val exiting = anim.step(nowNanos = 3_120_000_000L, rawVoiceLevel = 0.2f)
             assertTrue("Exit progress should advance", exiting.exitProgress > 0.2f)
-            assertTrue("Should complete after EXIT_DURATION_SEC", anim.isDismissedAndDone(3_500_000_000L))
+            assertTrue("Should complete after EXIT_DONE_SEC", anim.isDismissedAndDone(3_300_000_000L))
         }
     }
 }
