@@ -329,7 +329,11 @@ fun SettingsScreen(
             )
             AuraCard {
                 Text(
-                    text = "AuraEdge v${BuildConfig.VERSION_NAME} · MIT Open Source",
+                    text = if (isChinese) {
+                        "AuraEdge v${BuildConfig.VERSION_NAME} · GNU GPL-3.0 开源协议"
+                    } else {
+                        "AuraEdge v${BuildConfig.VERSION_NAME} · GNU GPL-3.0 License"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )

@@ -49,6 +49,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          cat <<EOF > release_notes.md
+          ## AuraEdge ${TAG} · 灵光环
+
+          开源 Android 边缘流光与底部灵动小白条应用（**GNU GPL-3.0** 协议），融合 Material Design 3 与 Apple 流体光学美学。
+
+          ### 本版亮点
+          - **100% 全屏触控穿透**：摒弃阻塞触控的独立 \`GLSurfaceView\`，在 Android 13+ 使用原生 AGSL \`RuntimeShader\`、Android 8–12 使用透明 \`TextureView\` OpenGL ES 2.0，并配合 Android 12+ 触控安全透明度与着色器亮度补偿，流光唤起时屏幕任意位置均可正常点击与滑动。
+          - **光学棱镜流光引擎**：8 套精选配色、光学棱镜色散调节、3 种入场动效（沿边相连 / 整圈渐显 / 双轨彗星）、物理圆角自动适配与声波律动。
+          - **Apple 风格灵动小白条**：上滑回桌面、悬停最近任务、左右滑切换应用、长按从底部点亮流光并直达语音助手。
+          - **原创唤醒音效**：内置 4 套原创合成音效，支持导入自定义 MP3/WAV/OGG 音频。
+          - **零联网权限 & GPL-3.0 开源**：纯本地运行，保护隐私。
+
+          ### 下载安装
+          直接下载下方附件中的 \`AuraEdge-${TAG}.apk\` 安装即可。
+          EOF
+          sed -i 's/^          //' release_notes.md
           gh release create "$TAG" "AuraEdge-${TAG}.apk" \
             --title "AuraEdge ${TAG} · 灵光环" \
-            --notes "Open-source Material Design 3 + Apple Prism edge glow & floating Home Bar for Android with 100% touch-passthrough overlay."
+            --notes-file release_notes.md
